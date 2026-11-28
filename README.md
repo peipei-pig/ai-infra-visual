@@ -1,4 +1,4 @@
-# ai-infra-visual v1.3.0
+# ai-infra-visual
 
 把 LLM 训练与推理的论文、源码和技术文章整理成**有出处的中文长文与可编辑图解**。内置 SVG 工具可绘制数据流、执行时间线和缓存状态，并将图文打包成一份可离线打开的 HTML。
 
@@ -11,7 +11,7 @@
 用 Bash 运行下面的命令，然后打开生成的 `visual-output/demo/index.html`。内置绘图工具需要 Python 3.9+。Windows PowerShell 中可使用 `python` 调用已安装的解释器。
 
 ~~~bash
-git clone https://github.com/peipei-pig/ai-infra-visual.git
+git clone --recursive https://github.com/peipei-pig/ai-infra-visual.git
 cd ai-infra-visual
 python3 scripts/render.py examples/demo.json --out visual-output/demo
 ~~~
@@ -21,7 +21,7 @@ python3 scripts/render.py examples/demo.json --out visual-output/demo
 在项目根目录运行下面的命令，将 Skill 安装到 Cursor 的项目技能目录：
 
 ```bash
-git clone https://github.com/peipei-pig/ai-infra-visual.git .cursor/skills/ai-infra-visual
+git clone --recursive https://github.com/peipei-pig/ai-infra-visual.git .cursor/skills/ai-infra-visual
 ```
 
 在 Cursor Agent 输入：
@@ -47,7 +47,7 @@ ai-infra-visual/
 ├── README.md
 ├── REVIEW.md
 ├── subskills/ai-infra-read/           # 已内置：analysis-only、article-draft、full-article
-├── third_party/skills/               # 五个可选 Git 子模块
+├── third_party/skills/               # 五个绘图后端的 Git 子模块
 │   ├── README.md
 │   └── registry.json
 ├── references/
@@ -93,9 +93,9 @@ python3 scripts/check_backends.py
 
 生成文件包含 data URI 图片，因此单独移动 `article.visual.html` 也能展示图。GitHub Actions 在 Python 3.9 和 3.12 上测试核心链路，并用 Chrome 检查隔离目录中的图像解码。实际文章还应检查图形布局与技术事实。 [CI 工作流](.github/workflows/ci.yml)
 
-## 五个绘图仓库（可选）
+## 五个绘图后端
 
-在仓库根目录运行 `git submodule update --init --recursive`，即可下载主仓库记录的五个后端版本。只下载其中一个的命令见 [子模块说明](third_party/skills/README.md)。
+上面的 `git clone --recursive` 会下载主仓库和五个后端的固定版本。已有克隆可在仓库根目录运行 `git submodule update --init --recursive` 补齐。 [子模块说明](third_party/skills/README.md)
 
 - academic-diagram-skill：方法机制图。
 - ML Architecture Diagram：模型拓扑、Tensor Flow。
@@ -103,7 +103,7 @@ python3 scripts/check_backends.py
 - visual-explainer：交互图解与 HTML。
 - PaperBanana：高质量学术配图。
 
-各后端的用法和依赖见其 `SKILL.md`。普通 `git clone` 只下载主仓库，内置 SVG 工具可独立使用。
+各后端的用法和依赖见其 `SKILL.md`。
 
 ## 主要约束
 
