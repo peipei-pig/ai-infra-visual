@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Infra Visual — 演示图例（非特定论文的实测结果）</title>
+<style>body{font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;background:#f7f9fb;color:#263341;margin:0}.wrap{max-width:1100px;margin:38px auto;padding:0 20px}h1{font-size:27px}section{background:#fff;border:1px solid #e5ebf0;border-radius:16px;padding:22px;margin:22px 0}h2{font-size:19px;margin:0 0 12px}figcaption{line-height:1.65}figure{margin:0}p{color:#526071}</style></head><body><main class="wrap">
+<h1>AI Infra Visual — 演示图例（非特定论文的实测结果）</h1><p>图例来自可复核的 JSON 定义。此页面为离线静态预览，不是原始论文的性能证据。</p>
+<section><h2>fig-01 · 当前 Token 的 Q/K/V 怎样与历史 KV 共同参与一次 Decode？</h2>
+<figure class="aiv-figure" id="fig-01"><img src="fig-01.svg" alt="当前 Token 的 Q/K/V 怎样与历史 KV 共同参与一次 Decode？" loading="lazy" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #e5ebf0;border-radius:12px"/><figcaption style="font-size:.88rem;color:#526071;margin:8px 0 0">单层 Decode 中当前 K/V 与历史缓存合并的简化数据流 · 依据：教学示意，省略 LayerNorm、RoPE、输出投影和缓存写入时机；不表示具体算子融合顺序</figcaption></figure>
+</section>
+<section><h2>fig-02 · 两级流水线中的 F/B 如何错位执行？</h2>
+<figure class="aiv-figure" id="fig-02"><img src="fig-02.svg" alt="两级流水线中的 F/B 如何错位执行？" loading="lazy" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #e5ebf0;border-radius:12px"/><figcaption style="font-size:.88rem;color:#526071;margin:8px 0 0">2-stage / 2-microbatch 的抽象 F/B 时隙示例（通信与各操作时长均作简化） · 依据：教学构造的依赖合法调度；不代表某个 Megatron 版本的实际 profiler</figcaption></figure>
+</section>
+<section><h2>fig-03 · 不使用淘汰策略时，单层 KV 状态如何随 Token 增长？</h2>
+<figure class="aiv-figure" id="fig-03"><img src="fig-03.svg" alt="不使用淘汰策略时，单层 KV 状态如何随 Token 增长？" loading="lazy" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #e5ebf0;border-radius:12px"/><figcaption style="font-size:.88rem;color:#526071;margin:8px 0 0">单层 KV Cache 增量状态示意（每格代表一个 Token 对应的 K/V；不按字节缩放） · 依据：标准全注意力的教学抽象，不代表物理页、字节数或压缩格式</figcaption></figure>
+</section>
+</main></body></html>

@@ -1,0 +1,2 @@
+id,claim,source_type,source_locator,assumptions,verification_status,artifact_location,notes
+EXAMPLE-DO-NOT-USE,"理想均衡 PP 下普通 1F1B 与 GPipe Bubble 项相同",PAPER,https://arxiv.org/abs/2104.04473,"同步 Flush;忽略通信;均衡 Stage",source-reviewed,,"仅为填表示例，正式写作时必须核对章节/公式"

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "layout": "git-submodules",
+  "skills": [
+    {
+      "id": "academic-diagram",
+      "directory": "academic-diagram-skill",
+      "repository": "https://github.com/plbbl/academic-diagram-skill.git",
+      "skill_entry": "SKILL.md",
+      "purpose": "论文方法与概念机制图"
+    },
+    {
+      "id": "ml-architecture-diagram",
+      "directory": "ml-architecture-diagram-skill",
+      "repository": "https://github.com/Ztsdut/ml-architecture-diagram-skill.git",
+      "skill_entry": "SKILL.md",
+      "purpose": "模型计算拓扑与张量流"
+    },
+    {
+      "id": "drawio-skill",
+      "directory": "drawio-skill",
+      "repository": "https://github.com/Agents365-ai/drawio-skill.git",
+      "skill_entry": "skills/drawio-skill/SKILL.md",
+      "purpose": "系统架构与可编辑 draw.io"
+    },
+    {
+      "id": "visual-explainer",
+      "directory": "visual-explainer",
+      "repository": "https://github.com/nicobailon/visual-explainer.git",
+      "skill_entry": "plugins/visual-explainer/SKILL.md",
+      "purpose": "交互 HTML 与技术图解"
+    },
+    {
+      "id": "paperbanana",
+      "directory": "paperbanana",
+      "repository": "https://github.com/dwzhu-pku/PaperBanana.git",
+      "skill_entry": "skill/SKILL.md",
+      "purpose": "学术插图规划与生成"
+    }
+  ]
+}

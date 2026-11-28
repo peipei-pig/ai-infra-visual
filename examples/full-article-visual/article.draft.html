@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><title>AI Infra 示例文章</title><style>body{font:16px/1.8 system-ui,sans-serif;max-width:900px;margin:32px auto;padding:0 16px}h1,h2{line-height:1.3}</style></head><body>
+<h1>从 Attention 到 KV Cache</h1>
+<h2>一次 Decode 的数据流</h2><p>下面的简化图说明 Query 与历史 K/V 的关系。</p>
+<!-- ai-infra-visual:fig-01 -->
+<h2>训练流水时序</h2><p>本图采用抽象时间槽，不对应 profiler 实测。</p>
+<!-- ai-infra-visual:fig-02 -->
+<h2>单层 KV 状态增长</h2><p>该示例未展示物理块分配。</p>
+<!-- ai-infra-visual:fig-03 -->
+</body></html>

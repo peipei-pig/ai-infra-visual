@@ -1,0 +1,37 @@
+{
+  "figures": [
+    {
+      "id": "fig-01",
+      "path": "figures/fig-01.svg",
+      "question": "当前 Token 的 Q/K/V 怎样与历史 KV 共同参与一次 Decode？",
+      "alt": "当前 Token 的 Q/K/V 怎样与历史 KV 共同参与一次 Decode？",
+      "caption": "单层 Decode 中当前 K/V 与历史缓存合并的简化数据流",
+      "evidence": [
+        "教学示意，省略 LayerNorm、RoPE、输出投影和缓存写入时机；不表示具体算子融合顺序"
+      ],
+      "provenance": "simulation"
+    },
+    {
+      "id": "fig-02",
+      "path": "figures/fig-02.svg",
+      "question": "两级流水线中的 F/B 如何错位执行？",
+      "alt": "两级流水线中的 F/B 如何错位执行？",
+      "caption": "2-stage / 2-microbatch 的抽象 F/B 时隙示例（通信与各操作时长均作简化）",
+      "evidence": [
+        "教学构造的依赖合法调度；不代表某个 Megatron 版本的实际 profiler"
+      ],
+      "provenance": "simulation"
+    },
+    {
+      "id": "fig-03",
+      "path": "figures/fig-03.svg",
+      "question": "不使用淘汰策略时，单层 KV 状态如何随 Token 增长？",
+      "alt": "不使用淘汰策略时，单层 KV 状态如何随 Token 增长？",
+      "caption": "单层 KV Cache 增量状态示意（每格代表一个 Token 对应的 K/V；不按字节缩放）",
+      "evidence": [
+        "标准全注意力的教学抽象，不代表物理页、字节数或压缩格式"
+      ],
+      "provenance": "simulation"
+    }
+  ]
+}

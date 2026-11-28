@@ -1,0 +1,15 @@
+[submodule "third_party/skills/academic-diagram-skill"]
+	path = third_party/skills/academic-diagram-skill
+	url = https://github.com/plbbl/academic-diagram-skill.git
+[submodule "third_party/skills/ml-architecture-diagram-skill"]
+	path = third_party/skills/ml-architecture-diagram-skill
+	url = https://github.com/Ztsdut/ml-architecture-diagram-skill.git
+[submodule "third_party/skills/drawio-skill"]
+	path = third_party/skills/drawio-skill
+	url = https://github.com/Agents365-ai/drawio-skill.git
+[submodule "third_party/skills/visual-explainer"]
+	path = third_party/skills/visual-explainer
+	url = https://github.com/nicobailon/visual-explainer.git
+[submodule "third_party/skills/paperbanana"]
+	path = third_party/skills/paperbanana
+	url = https://github.com/dwzhu-pku/PaperBanana.git

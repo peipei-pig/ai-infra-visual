@@ -1,0 +1,256 @@
+{
+  "title": "AI Infra Visual — 演示图例（非特定论文的实测结果）",
+  "figures": [
+    {
+      "id": "fig-01",
+      "type": "flow",
+      "question": "当前 Token 的 Q/K/V 怎样与历史 KV 共同参与一次 Decode？",
+      "caption": "单层 Decode 中当前 K/V 与历史缓存合并的简化数据流",
+      "evidence": [
+        "教学示意，省略 LayerNorm、RoPE、输出投影和缓存写入时机；不表示具体算子融合顺序"
+      ],
+      "nodes": [
+        {
+          "id": "token",
+          "label": "当前 Token\nHidden State",
+          "kind": "input",
+          "layer": 0
+        },
+        {
+          "id": "q",
+          "label": "Q Projection",
+          "kind": "compute",
+          "layer": 1
+        },
+        {
+          "id": "kvproj",
+          "label": "K/V Projection",
+          "kind": "compute",
+          "layer": 1
+        },
+        {
+          "id": "cache",
+          "label": "历史 K/V Cache",
+          "kind": "memory",
+          "layer": 1
+        },
+        {
+          "id": "context",
+          "label": "历史 KV + 当前 KV",
+          "kind": "memory",
+          "layer": 2
+        },
+        {
+          "id": "attn",
+          "label": "Causal Attention",
+          "kind": "compute",
+          "layer": 3
+        },
+        {
+          "id": "out",
+          "label": "Attention Output",
+          "kind": "output",
+          "layer": 4
+        }
+      ],
+      "edges": [
+        {
+          "from": "token",
+          "to": "q"
+        },
+        {
+          "from": "token",
+          "to": "kvproj"
+        },
+        {
+          "from": "q",
+          "to": "attn",
+          "label": "Q"
+        },
+        {
+          "from": "kvproj",
+          "to": "context",
+          "label": "K,V"
+        },
+        {
+          "from": "cache",
+          "to": "context",
+          "label": "历史KV"
+        },
+        {
+          "from": "context",
+          "to": "attn",
+          "label": "全部KV"
+        },
+        {
+          "from": "attn",
+          "to": "out"
+        }
+      ]
+    },
+    {
+      "id": "fig-02",
+      "type": "timeline",
+      "question": "两级流水线中的 F/B 如何错位执行？",
+      "caption": "2-stage / 2-microbatch 的抽象 F/B 时隙示例（通信与各操作时长均作简化）",
+      "evidence": [
+        "教学构造的依赖合法调度；不代表某个 Megatron 版本的实际 profiler"
+      ],
+      "unit": "抽象时间槽",
+      "lanes": [
+        "PP Stage 0",
+        "PP Stage 1"
+      ],
+      "events": [
+        {
+          "id": "s0f0",
+          "lane": "PP Stage 0",
+          "label": "F0",
+          "start": 0,
+          "duration": 1,
+          "kind": "forward"
+        },
+        {
+          "id": "s0f1",
+          "lane": "PP Stage 0",
+          "label": "F1",
+          "start": 1,
+          "duration": 1,
+          "kind": "forward"
+        },
+        {
+          "id": "s1f0",
+          "lane": "PP Stage 1",
+          "label": "F0",
+          "start": 1,
+          "duration": 1,
+          "kind": "forward"
+        },
+        {
+          "id": "s1f1",
+          "lane": "PP Stage 1",
+          "label": "F1",
+          "start": 2,
+          "duration": 1,
+          "kind": "forward"
+        },
+        {
+          "id": "s1b0",
+          "lane": "PP Stage 1",
+          "label": "B0",
+          "start": 3,
+          "duration": 1,
+          "kind": "backward"
+        },
+        {
+          "id": "s1b1",
+          "lane": "PP Stage 1",
+          "label": "B1",
+          "start": 4,
+          "duration": 1,
+          "kind": "backward"
+        },
+        {
+          "id": "s0b0",
+          "lane": "PP Stage 0",
+          "label": "B0",
+          "start": 4,
+          "duration": 1,
+          "kind": "backward"
+        },
+        {
+          "id": "s0b1",
+          "lane": "PP Stage 0",
+          "label": "B1",
+          "start": 5,
+          "duration": 1,
+          "kind": "backward"
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "s0f0",
+          "to": "s1f0"
+        },
+        {
+          "from": "s0f1",
+          "to": "s1f1"
+        },
+        {
+          "from": "s1f0",
+          "to": "s1b0"
+        },
+        {
+          "from": "s1f1",
+          "to": "s1b1"
+        },
+        {
+          "from": "s1b0",
+          "to": "s0b0"
+        },
+        {
+          "from": "s1b1",
+          "to": "s0b1"
+        },
+        {
+          "from": "s0f0",
+          "to": "s0b0"
+        },
+        {
+          "from": "s0f1",
+          "to": "s0b1"
+        }
+      ]
+    },
+    {
+      "id": "fig-03",
+      "type": "memory",
+      "question": "不使用淘汰策略时，单层 KV 状态如何随 Token 增长？",
+      "caption": "单层 KV Cache 增量状态示意（每格代表一个 Token 对应的 K/V；不按字节缩放）",
+      "evidence": [
+        "标准全注意力的教学抽象，不代表物理页、字节数或压缩格式"
+      ],
+      "steps": [
+        {
+          "name": "Token 1 后",
+          "items": [
+            {
+              "key": "kv1",
+              "label": "K₁ / V₁"
+            }
+          ]
+        },
+        {
+          "name": "Token 2 后",
+          "items": [
+            {
+              "key": "kv1",
+              "label": "K₁ / V₁"
+            },
+            {
+              "key": "kv2",
+              "label": "K₂ / V₂"
+            }
+          ]
+        },
+        {
+          "name": "Token 3 后",
+          "items": [
+            {
+              "key": "kv1",
+              "label": "K₁ / V₁"
+            },
+            {
+              "key": "kv2",
+              "label": "K₂ / V₂"
+            },
+            {
+              "key": "kv3",
+              "label": "K₃ / V₃"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
