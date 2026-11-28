@@ -75,6 +75,9 @@ def main() -> None:
         assert (output / 'fig-execution.svg').read_text(encoding='utf-8').startswith('<svg')
         assert '<html' in (output / 'index.html').read_text(encoding='utf-8')
         assert 'F · m0' in (output / 'fig-execution.svg').read_text(encoding='utf-8')
+        svg = (output / 'fig-execution.svg').read_text(encoding='utf-8')
+        assert svg.count('class="dependency"') == len(result['figures'][0]['dependencies'])
+        assert svg.count('marker-end="url(#arrow)"') == len(result['figures'][0]['dependencies'])
 
         # Ensure original HTML remains untouched after inserting diagram anchor.
         template = t / 'article.html'
@@ -85,6 +88,24 @@ def main() -> None:
              '--article', str(template), '--article-out', str(article_out)])
         assert template.read_bytes() == original
         assert '<figure' in article_out.read_text(encoding='utf8')
+
+        gallery_collision = t / 'same-dir'
+        gallery_collision.mkdir()
+        existing_index = gallery_collision / 'index.html'
+        existing_index.write_bytes(original)
+        command = [sys.executable, str(ROOT / 'scripts/render.py'), str(source),
+                   '--out', str(gallery_collision), '--article', str(existing_index),
+                   '--article-out', str(gallery_collision / 'published.html')]
+        failure = subprocess.run(command, capture_output=True, text=True)
+        assert failure.returncode == 2 and 'refusing to overwrite input file' in failure.stderr
+        assert list(gallery_collision.iterdir()) == [existing_index]
+        assert existing_index.read_bytes() == original
+
+        # Re-rendering from the retained IR should not rewrite that IR.
+        gallery_ir = output / 'diagrams.json'
+        gallery_input = gallery_ir.read_bytes()
+        run([sys.executable, str(ROOT / 'scripts/render.py'), str(gallery_ir), '--out', str(output)])
+        assert gallery_ir.read_bytes() == gallery_input
     print('PASS: integrated skill names, validators, event bridge, SVG and HTML integration')
 
 

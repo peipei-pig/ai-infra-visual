@@ -32,7 +32,7 @@
 
 ## 未完成的验证（必须诚实表述）
 
-1. **尚未在真实新论文上运行完整 Agent 写作**。`analysis-only`、`article-draft` 是 Agent 工作模式而非 Python 直接阅读 PDF 的函数，不存在已验证“任意 PDF → 完整文章”的自动化算法。
+1. **真实论文案例已覆盖 PagedAttention 的块映射和写时复制**。案例提供可追溯的台账、图计划、草稿和离线成品。跨论文主题的 Agent 工作流仍待验证。 [PagedAttention 案例](examples/pagedattention/README.md)
 2. **五个外部 Skill** 可通过子模块获取。其 API、依赖和绘图流程仍需按上游文档逐个验证。
 3. **结构检查不等于领域科学正确性**。事件校验只覆盖输入标注的显式依赖与资源冲突；模型 Shape、Attention 数学、调度/通信/实测性能仍需论文、固定版本源码或 Profiler 复核。
 4. **单文件仅内嵌静态配图**。draw.io 等保留原生可编辑源文件；visual-explainer 的交互页面需另存交付。不能在最终静态文章中自动保留这些外部页面的交互行为。

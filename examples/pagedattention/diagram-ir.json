@@ -1,0 +1,55 @@
+{
+  "title": "PagedAttention · KV 块映射与写时复制",
+  "figures": [
+    {
+      "id": "fig-01",
+      "type": "flow",
+      "question": "分支 A 写时复制后，逻辑位置 5 对应哪个物理槽？",
+      "caption": "从逻辑位置到物理 KV 槽",
+      "evidence": ["PA-01 · 论文 §4.1–4.2", "PA-03 · 论文 §4.4"],
+      "nodes": [
+        {"id": "position", "label": "A 的逻辑位置 j=5\n块容量 B=4", "kind": "input"},
+        {"id": "logical", "label": "逻辑块 L1\n块内偏移 1", "kind": "compute"},
+        {"id": "table", "label": "查询 A 的块表\nL1 → P9", "kind": "memory"},
+        {"id": "slot", "label": "物理块 P9\n槽 1 读取或写入", "kind": "output"}
+      ],
+      "edges": [
+        {"from": "position", "to": "logical"},
+        {"from": "logical", "to": "table"},
+        {"from": "table", "to": "slot"}
+      ]
+    },
+    {
+      "id": "fig-02",
+      "type": "memory",
+      "question": "共享前缀的两条序列何时需要单独的物理块？",
+      "caption": "两条采样分支的物理 KV 块",
+      "evidence": ["PA-03 · 论文 §4.4 Figure 8", "PA-04 · 教学算例推导"],
+      "steps": [
+        {
+          "name": "共享前缀",
+          "items": [
+            {"key": "p7", "label": "P7 · 4/4 · r2"},
+            {"key": "p2", "label": "P2 · 1/4 · r2"}
+          ]
+        },
+        {
+          "name": "A 写时复制",
+          "items": [
+            {"key": "p7", "label": "P7 · 4/4 · r2"},
+            {"key": "p2", "label": "P2 · 1/4 · r1"},
+            {"key": "p9", "label": "P9 · 2/4 · r1"}
+          ]
+        },
+        {
+          "name": "B 原地追加",
+          "items": [
+            {"key": "p7", "label": "P7 · 4/4 · r2"},
+            {"key": "p2", "label": "P2 · 2/4 · r1"},
+            {"key": "p9", "label": "P9 · 2/4 · r1"}
+          ]
+        }
+      ]
+    }
+  ]
+}

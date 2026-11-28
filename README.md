@@ -1,8 +1,22 @@
 # ai-infra-visual v1.3.0
 
-面向 LLM **训练 / 推理论文、源码和技术文章**的 Agent Skill。内置 `ai-infra-read` 论文认知模块和 `flow` / `timeline` / `memory` SVG 绘图工具，并通过 Git 子模块提供五个可选的绘图后端。
+把 LLM 训练与推理的论文、源码和技术文章整理成**有出处的中文长文与可编辑图解**。内置 SVG 工具可绘制数据流、执行时间线和缓存状态，并将图文打包成一份可离线打开的 HTML。
 
-## 直接使用（推荐）
+![PagedAttention 并行采样示例。P7 始终共享，A 写时分配 P9，B 在 P2 原地追加。](examples/pagedattention/figures/fig-02.svg)
+
+[PagedAttention 论文案例](examples/pagedattention/README.md) · [证据台账](examples/pagedattention/paper-analysis/claim-ledger.csv) · [离线 HTML 文件](examples/pagedattention/article.visual.html)
+
+## 快速试用
+
+用 Bash 运行下面的命令，然后打开生成的 `visual-output/demo/index.html`。内置绘图工具需要 Python 3.9+。Windows PowerShell 中可使用 `python` 调用已安装的解释器。
+
+~~~bash
+git clone https://github.com/peipei-pig/ai-infra-visual.git
+cd ai-infra-visual
+python3 scripts/render.py examples/demo.json --out visual-output/demo
+~~~
+
+## 在 Cursor 中使用
 
 在项目根目录运行下面的命令，将 Skill 安装到 Cursor 的项目技能目录：
 
@@ -14,15 +28,7 @@ git clone https://github.com/peipei-pig/ai-infra-visual.git .cursor/skills/ai-in
 
 > **使用 ai-infra-visual 的 full-article-visual 模式，深度解读 @papers/你的论文.pdf，输出完整中文 HTML 技术文章及全篇图解。**
 
-该模式已写进 `SKILL.md`，其分阶段执行约定见 [references/FULL_ARTICLE_VISUAL.md](references/FULL_ARTICLE_VISUAL.md)。它包含：
-
-1. **analysis-only**：`ai-infra-read` 提取机制、证据、公式和图需求。
-2. **全文与配图共规划**：输出正文大纲和 figure-plan；图的角色、证据与正文位置一致。
-3. **article-draft**：同一个 `ai-infra-read` 基于前述分析生成连续中文 HTML 草稿，只预留图锚点，不另画图。
-4. **全篇绘图**：总控选择本地 SVG 或相应第三方绘图 Skill，保留 SVG/draw.io/其他源文件。
-5. **离线集成、技术与视觉审查**：图统一嵌入 `article.visual.html`，不覆盖原稿；证据、假设与已验证/未验证状态分开。
-
-**Agent mode，不是一个 PDF→文章的自动化 Python CLI。** 需要 Agent 实际阅读提供的材料、使用工具撰写内容并生成图文件。脚本只检验与打包产物，不会自动推断论文算法细节。
+Agent 阅读材料、记录证据、撰写正文并规划配图。内置 Python 脚本负责绘图、结构检查和离线打包。 [完整工作流程](references/FULL_ARTICLE_VISUAL.md)
 
 ## 其他调用方法
 
@@ -59,7 +65,8 @@ ai-infra-visual/
 │   └── test_full_article.py
 └── examples/
     ├── demo.json
-    └── full-article-visual/            # 新：可运行打包示例（教学示意）
+    ├── full-article-visual/            # 教学示意与打包回归样例
+    └── pagedattention/                 # 来自真实论文的图文案例
 ```
 
 ## 运行示例与检查
@@ -68,23 +75,23 @@ ai-infra-visual/
 
 ```bash
 # 先把示例 IR 转成 SVG
-python scripts/render.py examples/full-article-visual/diagrams.json \
+python3 scripts/render.py examples/full-article-visual/diagrams.json \
   --out examples/full-article-visual/figures
 
 # 再将全部 SVG 打进独立离线 HTML（不覆盖草稿）
-python scripts/assemble_article.py \
+python3 scripts/assemble_article.py \
   --article examples/full-article-visual/article.draft.html \
   --manifest examples/full-article-visual/figure-manifest.json \
   --out examples/full-article-visual/article.visual.html
 
 # 自动结构验收（不是论文事实验收）
-python scripts/test_integration.py
-python scripts/test_full_article.py
-python subskills/ai-infra-read/scripts/audit_skill.py
-python scripts/check_backends.py
+python3 scripts/test_integration.py
+python3 scripts/test_full_article.py
+python3 subskills/ai-infra-read/scripts/audit_skill.py
+python3 scripts/check_backends.py
 ```
 
-生成文件包含 data URI 图片，因此单独移动 `article.visual.html` 也能展示图。实际文章应额外运行 `subskills/ai-infra-read/scripts/audit_html.py` 并由 Agent / 用户审查图形布局和技术事实。
+生成文件包含 data URI 图片，因此单独移动 `article.visual.html` 也能展示图。GitHub Actions 在 Python 3.9 和 3.12 上测试核心链路，并用 Chrome 检查隔离目录中的图像解码。实际文章还应检查图形布局与技术事实。 [CI 工作流](.github/workflows/ci.yml)
 
 ## 五个绘图仓库（可选）
 

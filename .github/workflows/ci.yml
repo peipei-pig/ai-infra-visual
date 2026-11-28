@@ -1,0 +1,33 @@
+name: Core checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.12']
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Validate traces, diagrams, and source protection
+        run: python scripts/test_integration.py
+      - name: Check article packaging and reproduce the paper example
+        if: matrix.python-version == '3.9'
+        run: python scripts/test_full_article.py
+      - name: Decode images in isolated HTML with Chrome
+        if: matrix.python-version == '3.12'
+        run: python scripts/test_full_article.py --browser google-chrome

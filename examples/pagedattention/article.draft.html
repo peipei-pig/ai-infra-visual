@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PagedAttention 如何共享 KV Cache</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7f8; color: #182c3a; font: 17px/1.8 system-ui, sans-serif; }
+    main { width: min(100%, 980px); margin: 0 auto; padding: clamp(20px, 5vw, 58px) clamp(16px, 5vw, 38px); background: white; }
+    h1, h2 { line-height: 1.25; color: #142a3b; }
+    h1 { margin: .25rem 0 1rem; font-size: clamp(2rem, 5vw, 3.25rem); }
+    h2 { margin: 2em 0 .65em; font-size: clamp(1.3rem, 3vw, 1.65rem); }
+    p { max-width: 73ch; }
+    a { color: #175e8a; }
+    code { overflow-wrap: anywhere; }
+    .figure-counts { overflow: auto; }
+    table { width: 100%; min-width: 26rem; border-collapse: collapse; text-align: left; }
+    th, td { padding: .65rem .75rem; border-bottom: 1px solid #dce5eb; }
+    thead { background: #edf4f8; }
+    figure { border-top: 1px solid #dce5eb; padding-top: .5rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>PagedAttention 如何共享 KV Cache</h1>
+  <p>同一个提示词可以采样出多条序列。分支各自维护逻辑位置，又可以让两份块表引用相同的物理 KV 块。只要共享内容保持不变，Attention 读取同一份前缀状态。</p>
+
+  <h2 id="sharing">两个分支如何共享</h2>
+  <p>每块固定容纳 4 个 token 的 K 和 V。5 个提示词 token 写入后，<code>P7</code> 存放前 4 个，<code>P2</code> 存放第 5 个。分支 A 和 B 的块表一开始都是 <code>[P7, P2]</code>，两个物理块的引用数都为 2。</p>
+  <!-- ai-infra-visual:fig-02 -->
+  <p>A 要在 <code>P2</code> 的空槽写入自己的下一份 K/V。由于 B 仍引用这个块，A 分配 <code>P9</code>、复制尾块的原状态，然后将自己的块表改成 <code>[P7, P9]</code> 并追加。<code>P2</code> 只剩 B 的一个引用，所以 B 随后可以原地追加。前 4 个位置仍由两条序列共享。</p>
+
+  <h2 id="mapping">逻辑位置如何找到物理槽</h2>
+  <p>用从 0 开始的位置 <code>j</code> 和块容量 <code>B</code> 计算 <code>j // B</code> 与 <code>j % B</code>，分别得到逻辑块和槽偏移。查询所属序列的块表即可定位 K/V。A 写入第 6 个位置时，<code>5 // 4 = 1</code>、<code>5 % 4 = 1</code>，因此使用 <code>P9</code> 的槽 1。B 在同一逻辑位置使用 <code>P2</code> 的槽 1。</p>
+  <!-- ai-infra-visual:fig-01 -->
+  <p>块表决定从哪里读取 K 和 V。逻辑位置与有效长度仍决定 Attention 可以使用哪些历史位置。若末块空间耗尽，下一次追加需要新的逻辑块及对应的物理块。</p>
+
+  <h2 id="capacity">用同一口径计算节省的容量</h2>
+  <p>两条序列各有 6 个已经写入 KV 的位置。独占时每条需要 <code>ceil(6 / 4) = 2</code> 块，共 4 块。共享时只为满块保留一份物理存储，再加两个独占尾块，共 3 块。</p>
+  <div class="figure-counts" role="region" aria-label="KV 块容量对比" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">分配方式</th><th scope="col">持有物理块</th><th scope="col">分配槽数</th><th scope="col">空槽数</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">两条序列独占</th><td>4</td><td>16</td><td>4</td></tr>
+        <tr><th scope="row">共享满块并复制尾块</th><td>3</td><td>12</td><td>4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>快照中分配的槽容量减少 <code>(16 − 12) / 16 = 25%</code>。空槽数相同，节省来自省去一份满块。实际收益还取决于前缀长度、分支数、尾块复制开销和分配策略。本例没有计入块表、池中未分配的空间或 GPU 执行时间。</p>
+
+  <h2>来源</h2>
+  <p>Kwon 等人，<cite>Efficient Memory Management for Large Language Model Serving with PagedAttention</cite>，arXiv:2309.06180v1。<a href="https://arxiv.org/pdf/2309.06180v1#page=5">§4.1–4.2 块映射</a> · <a href="https://arxiv.org/pdf/2309.06180v1#page=6">§4.3 按需分配</a> · <a href="https://arxiv.org/pdf/2309.06180v1#page=7">§4.4 并行采样与 Figure 8</a>。</p>
+</main>
+</body>
+</html>

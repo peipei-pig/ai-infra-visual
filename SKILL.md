@@ -127,6 +127,7 @@ python subskills/ai-infra-read/scripts/audit_html.py visual-output/article.visua
 - 完整写作+全图解模式：[references/FULL_ARTICLE_VISUAL.md](references/FULL_ARTICLE_VISUAL.md)
 - 图文打包器：[scripts/assemble_article.py](scripts/assemble_article.py)
 - 可运行示例：[examples/demo.json](examples/demo.json)
+- 真实论文的证据台账、图源与离线成品：[PagedAttention 案例](examples/pagedattention/README.md)
 - 图形 IR：[references/IR.md](references/IR.md)
 - 外部 Skill 的作用与核验方式：[references/BACKENDS.md](references/BACKENDS.md)
 - 内置阅读模块与桥接：[subskills/ai-infra-read/SKILL.md](subskills/ai-infra-read/SKILL.md) · [references/READ_BRIDGE.md](references/READ_BRIDGE.md)

@@ -86,6 +86,7 @@ visual-output/
 ```
 
 - `id` 为 `fig-` 开头的小写连字符 ID，且在草稿中恰好出现一次对应 `<!-- ai-infra-visual:fig-01 -->`。
+- 在正文中用独立 HTML 注释放置图锚点。代码示例、模板和正文之外的同名注释保留原样。
 - `path` 相对于 manifest 目录，必须指向本地静态图片文件；不支持远程 URL。`evidence` 至少一项，必须真实。
 - `provenance` 可选：`paper | source | derived | simulation | measured | official-doc | unknown`。
 - 所有图都需在 manifest 中出现，所有占位符都需有图；否则停止。对于外部 Skill 的交互 HTML，不会偷偷把它伪装为离线单文件：应另交互版并在静态版提供可理解的完整图。
@@ -97,3 +98,5 @@ visual-output/
 - **必须**：最终 HTML 能独立打开，图片均有内容、全文未留空图位，图片/正文与论文证据边界一致。
 - **可选**：可编辑 `.drawio`、交互版 HTML、性能图重现脚本。
 - **不宣称**：一键真实理解所有 PDF、自动判断 GPU 物理语义正确、自动调用所有第三方仓库、无人参与完成发表级核验。
+
+[PagedAttention 案例](../examples/pagedattention/README.md) 提供固定论文版本、证据台账、图计划、图源和可复现的成品 HTML。

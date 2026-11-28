@@ -237,7 +237,9 @@ def render_timeline(fig):
     height = 166+len(lanes)*row_h
     p = svg_header(width,height,fig["caption"],fig["question"])
     header_label(p, fig, width)
-    p.append(f'<text x="{x0}" y="105" class="tiny">{txt(fig.get("unit","抽象时间"))} · F: Forward · B: Backward</text>')
+    dependencies = fig.get("dependencies", [])
+    legend = ' · 虚线箭头表示显式依赖' if dependencies else ''
+    p.append(f'<text x="{x0}" y="105" class="tiny">{txt(fig.get("unit","抽象时间"))} · F: Forward · B: Backward{legend}</text>')
     nticks = min(14, max(2, math.ceil(max_t)))
     for i in range(nticks+1):
         tick = max_t*i/nticks
@@ -248,11 +250,36 @@ def render_timeline(fig):
         y=145+row*row_h
         p.append(f'<text x="22" y="{y+35}" class="label">{txt(lane)}</text>')
         p.append(f'<rect x="{x0}" y="{y}" width="{usable}" height="60" rx="8" fill="{("#f5f8fb" if row%2==0 else "#fbfcfd")}"/>')
+    lane_rows = {lane: i for i, lane in enumerate(lanes)}
+    positions = {
+        event["id"]: (
+            x0 + event["start"] * scale + 1,
+            152 + lane_rows[event["lane"]] * row_h,
+            max(3, event["duration"] * scale - 2),
+        )
+        for event in evs
+    }
+    for dep in dependencies:
+        source, target = dep["from"], dep["to"]
+        x, y, width = positions[source]
+        target_x, target_y, target_width = positions[target]
+        start_x = x + width - min(12, width / 3)
+        end_x = target_x + min(12, target_width / 3)
+        if y == target_y:
+            start_y = end_y = y
+            arc_y = y - min(27, 12 + abs(end_x - start_x) / 15)
+            route = f'C {start_x:.1f} {arc_y:.1f}, {end_x:.1f} {arc_y:.1f}, {end_x:.1f} {end_y}'
+        else:
+            start_y, end_y = (y + 46, target_y) if y < target_y else (y, target_y + 46)
+            middle_y = (start_y + end_y) / 2
+            route = f'C {start_x:.1f} {middle_y:.1f}, {end_x:.1f} {middle_y:.1f}, {end_x:.1f} {end_y}'
+        p.append(
+            f'<path class="dependency" d="M {start_x:.1f} {start_y} {route}" '
+            f'fill="none" stroke="#7a8996" stroke-width="1.4" stroke-dasharray="4 3" '
+            f'marker-end="url(#arrow)"><title>{txt(source)} → {txt(target)}</title></path>'
+        )
     for e in evs:
-        row = lanes.index(e["lane"])
-        y = 152+row*row_h
-        x = x0+e["start"]*scale+1
-        w = max(3,e["duration"]*scale-2)
+        x, y, w = positions[e["id"]]
         fill,stroke=colors(e.get("kind","default"))
         p.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="46" rx="7" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>')
         if w > 34:
@@ -326,19 +353,36 @@ def main():
         article_html=None
         if args.article or args.article_out:
             need(args.article and args.article_out,"--article and --article-out must be supplied together")
-            need(args.article.resolve()!=args.article_out.resolve(),"refusing to overwrite the source HTML")
             article_html=args.article.read_text(encoding='utf-8')
             hits=sum(f'<!-- ai-infra-visual:{f["id"]} -->' in article_html for f in figures)
             need(hits>0,"no matching ai-infra-visual anchors found; original article unchanged")
+        gallery = args.out / 'index.html'
+        diagram_copy = args.out / 'diagrams.json'
+        figure_targets = [args.out / (f['id'] + '.svg') for f in figures]
+        outputs = [gallery, *figure_targets]
+        copy_source = args.source.resolve() != diagram_copy.resolve()
+        if copy_source:
+            outputs.append(diagram_copy)
+        if args.article_out:
+            outputs.append(args.article_out)
+        protected = [args.source, args.article] if args.article else [args.source]
+        for target in outputs:
+            for source in protected:
+                aliases_source = (
+                    target.resolve() == source.resolve()
+                    or (target.exists() and target.samefile(source))
+                )
+                need(not aliases_source, f"refusing to overwrite input file with output: {target}")
+        resolved_outputs = {target.resolve() for target in outputs}
+        need(len(resolved_outputs) == len(outputs), "multiple outputs use the same path")
         args.out.mkdir(parents=True,exist_ok=True)
         renderers={'flow':render_flow,'timeline':render_timeline,'memory':render_memory}
-        for f in figures:
-            target=args.out/(f['id']+'.svg')
+        for f, target in zip(figures, figure_targets):
             target.write_text(renderers[f['type']](f),encoding='utf-8')
             print('wrote',target)
-        (args.out/'index.html').write_text(build_gallery(title,figures),encoding='utf-8')
-        if args.source.resolve()!=(args.out/'diagrams.json').resolve():
-            shutil.copyfile(args.source,args.out/'diagrams.json')
+        gallery.write_text(build_gallery(title,figures),encoding='utf-8')
+        if copy_source:
+            shutil.copyfile(args.source, diagram_copy)
         if article_html is not None:
             out_html=args.article_out
             out_html.parent.mkdir(parents=True,exist_ok=True)
