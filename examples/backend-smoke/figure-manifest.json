@@ -1,0 +1,13 @@
+{
+  "figures": [
+    {
+      "id": "fig-01",
+      "path": "schedule.png",
+      "question": "What does the second stage wait for?",
+      "alt": "An arrow carries an activation from the Stage 0 forward pass to the Stage 1 forward pass.",
+      "caption": "Stage 1 starts after receiving the activation from Stage 0.",
+      "evidence": ["Narayanan et al., Megatron-LM, Figure 4, one forward dependency"],
+      "provenance": "paper"
+    }
+  ]
+}

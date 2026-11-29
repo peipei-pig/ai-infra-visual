@@ -1,0 +1,21 @@
+{
+  "expected_event_count": 16,
+  "events": [
+    {"id":"s0f0","resource":"Stage 0","start":0,"end":1,"op":"F","object":"m0"},
+    {"id":"s0f1","resource":"Stage 0","start":1,"end":2,"op":"F","object":"m1"},
+    {"id":"s0b0","resource":"Stage 0","start":3,"end":4,"op":"B","object":"m0","depends_on":["s1b0"]},
+    {"id":"s0f2","resource":"Stage 0","start":4,"end":5,"op":"F","object":"m2"},
+    {"id":"s0b1","resource":"Stage 0","start":5,"end":6,"op":"B","object":"m1","depends_on":["s1b1"]},
+    {"id":"s0f3","resource":"Stage 0","start":6,"end":7,"op":"F","object":"m3"},
+    {"id":"s0b2","resource":"Stage 0","start":7,"end":8,"op":"B","object":"m2","depends_on":["s1b2"]},
+    {"id":"s0b3","resource":"Stage 0","start":9,"end":10,"op":"B","object":"m3","depends_on":["s1b3"]},
+    {"id":"s1f0","resource":"Stage 1","start":1,"end":2,"op":"F","object":"m0","depends_on":["s0f0"]},
+    {"id":"s1b0","resource":"Stage 1","start":2,"end":3,"op":"B","object":"m0","depends_on":["s1f0"]},
+    {"id":"s1f1","resource":"Stage 1","start":3,"end":4,"op":"F","object":"m1","depends_on":["s0f1"]},
+    {"id":"s1b1","resource":"Stage 1","start":4,"end":5,"op":"B","object":"m1","depends_on":["s1f1"]},
+    {"id":"s1f2","resource":"Stage 1","start":5,"end":6,"op":"F","object":"m2","depends_on":["s0f2"]},
+    {"id":"s1b2","resource":"Stage 1","start":6,"end":7,"op":"B","object":"m2","depends_on":["s1f2"]},
+    {"id":"s1f3","resource":"Stage 1","start":7,"end":8,"op":"F","object":"m3","depends_on":["s0f3"]},
+    {"id":"s1b3","resource":"Stage 1","start":8,"end":9,"op":"B","object":"m3","depends_on":["s1f3"]}
+  ]
+}

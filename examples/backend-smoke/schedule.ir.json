@@ -1,0 +1,10 @@
+{
+  "title": "Training microbatch dependency",
+  "nodes": [
+    {"id": "s0", "label": "Stage 0 forward", "kind": "service", "x": 40, "y": 60, "width": 165, "height": 60},
+    {"id": "s1", "label": "Stage 1 forward", "kind": "service", "x": 365, "y": 60, "width": 165, "height": 60}
+  ],
+  "edges": [
+    {"source": "s0", "target": "s1", "label": "Pass activation"}
+  ]
+}

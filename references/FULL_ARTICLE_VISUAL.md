@@ -89,6 +89,7 @@ visual-output/
 - 在正文中用独立 HTML 注释放置图锚点。代码示例、模板和正文之外的同名注释保留原样。
 - `path` 相对于 manifest 目录，必须指向本地静态图片文件；不支持远程 URL。`evidence` 至少一项，必须真实。
 - `provenance` 可选：`paper | source | derived | simulation | measured | official-doc | unknown`。
+- 提供 `claim_ledger` 时，其值为 manifest 同目录下的 CSV 相对路径，每张图的 `claim_ids` 必须引用其中的真实条目。相关段落和表也可使用 `data-claim-ids="PAPER-01 DERIVED-02"`。打包时检查引用，图注可展开查看每条主张、定位、验证状态和适用条件。论文或固定源码的定位以 HTTP(S) 链接开头时可直接打开。
 - 所有图都需在 manifest 中出现，所有占位符都需有图；否则停止。对于外部 Skill 的交互 HTML，不会偷偷把它伪装为离线单文件：应另交互版并在静态版提供可理解的完整图。
 - 脚本只验证**文件结构与可离线引用**，不阅读论文，也不会替你验证事实；SVG 禁止脚本及远程依赖。
 
@@ -100,3 +101,14 @@ visual-output/
 - **不宣称**：一键真实理解所有 PDF、自动判断 GPU 物理语义正确、自动调用所有第三方仓库、无人参与完成发表级核验。
 
 [PagedAttention 案例](../examples/pagedattention/README.md) 提供固定论文版本、证据台账、图计划、图源和可复现的成品 HTML。
+
+## 局部更新已有 HTML
+
+用 `--update-figures` 更新 manifest 列出的图。已存在的图通过 `<figure id>` 定位，保留外层标签、属性和锚点。已有文档使用其他命名时，可在图条目里指定 `"target_id": "overview"`，用来对应原图的 ID。新增图使用正文中的图锚点。
+
+~~~bash
+python3 scripts/assemble_article.py --update-figures \
+  --article article.html --manifest figure-update.json --out article.updated.html
+~~~
+
+局部更新只替换目标图的内容与图注，并在输出前检查现有锚点和 ARIA 引用是否还可解析。含外部资源引用的文章需要把新文件写在原稿旁边，保持相对路径。交付前抽查与目标图共用 DOM 的脚本，并用浏览器重试原有交互。

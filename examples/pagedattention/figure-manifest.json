@@ -1,4 +1,5 @@
 {
+  "claim_ledger": "paper-analysis/claim-ledger.csv",
   "figures": [
     {
       "id": "fig-02",
@@ -7,7 +8,8 @@
       "caption": "P7 始终共享。A 写入时分配 P9，B 随后写入独占的 P2。每块显示已用槽位和引用数 r。",
       "alt": "共享时 P7 和 P2 各有两个引用。A 复制 P2 到 P9 后，P2 和 P9 各有一个引用。B 追加后两个尾块都占用 2 个槽位。",
       "evidence": ["PA-03 · 论文 §4.4 Figure 8", "PA-04 · 固定 4 槽的教学算例"],
-      "provenance": "derived"
+      "provenance": "derived",
+      "claim_ids": ["PA-03", "PA-04", "PA-05"]
     },
     {
       "id": "fig-01",
@@ -16,7 +18,8 @@
       "caption": "位置 5 划入逻辑块 1，块内偏移为 1。分支 A 的块表将逻辑块 1 指向物理块 P9。",
       "alt": "分支 A 的位置 5 经整除和取余得到逻辑块 1、偏移 1，再从块表找到物理块 P9 的槽 1。",
       "evidence": ["PA-01 · 论文 §4.1–4.2", "PA-03 · 论文 §4.4"],
-      "provenance": "derived"
+      "provenance": "derived",
+      "claim_ids": ["PA-01", "PA-03"]
     }
   ]
 }

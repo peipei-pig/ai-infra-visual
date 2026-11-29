@@ -25,9 +25,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Validate traces, diagrams, and source protection
         run: python scripts/test_integration.py
-      - name: Check article packaging and reproduce the paper example
+      - name: Rebuild inference and training articles
         if: matrix.python-version == '3.9'
         run: python scripts/test_full_article.py
-      - name: Decode images in isolated HTML with Chrome
+      - name: Verify isolated images and existing interactions with Chrome
         if: matrix.python-version == '3.12'
         run: python scripts/test_full_article.py --browser google-chrome

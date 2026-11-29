@@ -1,0 +1,15 @@
+{
+  "claim_ledger": "paper-analysis/claim-ledger.csv",
+  "figures": [
+    {
+      "id": "fig-01",
+      "path": "figures/fig-01.svg",
+      "question": "一个 microbatch 的激活和梯度如何穿过两级流水？",
+      "alt": "m0 依次在 Stage 0 前向、Stage 1 前向、Stage 1 反向、Stage 0 反向，分别占用时间槽 0、1、2、3。四个 microbatch 在时间槽 10 结束。",
+      "caption": "两阶段、四个 microbatch 的普通 1F1B。虚线箭头从前驱的结束连向后继；每个操作占 1 个抽象时间槽。",
+      "evidence": ["§2.2.1 确定调度规则，时间位置由本例事件表推导"],
+      "provenance": "derived",
+      "claim_ids": ["PP-01", "PP-02", "PP-03"]
+    }
+  ]
+}

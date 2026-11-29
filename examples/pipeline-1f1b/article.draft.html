@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>普通 1F1B 怎样释放在途激活</title>
+  <style>
+    body { margin: 0; font: 17px/1.75 system-ui, sans-serif; color: #192b39; background: #f3f6f8; }
+    main { max-width: 1000px; padding: clamp(16px,4vw,36px); margin: auto; background: white; }
+    h1, h2 { line-height: 1.3; }
+    h2 { margin-top: 2em; }
+    p { max-width: 75ch; }
+    table { border-collapse: collapse; width: 100%; min-width: 25rem; }
+    th, td { padding: .45rem .65rem; border-bottom: 1px solid #cbd9df; text-align: left; }
+    thead { background: #edf3f7; }
+    .table-wrap { overflow-x: auto; }
+    a { color: #135a80; }
+  </style>
+</head>
+<body><main>
+  <h1>普通 1F1B 怎样释放在途激活</h1>
+  <p>流水线越早开始反向，就越早用完并释放前向保存的激活。用两个 Stage 和四个 microbatch，可以直接数出每一级同时需要保留多少份激活，以及这种调度里还有哪些等待。</p>
+  <h2 id="schedule">沿 m0 走完前向与反向</h2>
+  <p data-claim-ids="PP-01">Stage 0 先运行 m0 的 F，再把激活传给 Stage 1。Stage 1 完成自己的 F 后能执行 B，并把输入梯度传回 Stage 0。此时 Stage 0 才能执行 m0 的 B。每次计算使用一个抽象时间槽，跨级通信计入箭头依赖。</p>
+  <!-- ai-infra-visual:fig-01 -->
+  <p>按执行次序看，Stage 0 先预热一个 F，随后执行 F1/B0、F2/B1、F3/B2，最后排空 B3。F1 在 t=2 结束，B0 的梯度在 t=3 才回来，Stage 0 中间空出一槽；Stage 1 在这段时间正在计算 B0。</p>
+  <h2 id="idle">空闲比例取决于分母</h2>
+  <p data-claim-ids="PP-02">两级各有四次 F 和四次 B，各忙 8 槽。整批从 t=0 到 t=10，所以每级各空 2 槽。把两级合并，空闲比例为 <span data-metric="idle-share">20%</span>。若把 2 槽 bubble 除以每级理想计算时间 8 槽，得到 <span data-metric="idle-vs-work">25%</span>。</p>
+  <div class="table-wrap" role="region" aria-label="时间线计算口径" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">口径</th><th scope="col">分子</th><th scope="col">分母</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">空闲占实际可用时间</th><td>两级空闲共 4 槽</td><td>两级共 20 槽</td></tr>
+        <tr><th scope="row">Bubble 相对理想计算时间</th><td>每级空闲 2 槽</td><td>每级计算 8 槽</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="memory">反向提前，激活就能更早释放</h2>
+  <p data-claim-ids="PP-03">从一个 F 完成到对应 B 完成，将其激活计为一份驻留。Stage 0 在 t=2 时保有 m0 和 m1，峰值为 <span data-metric="stage-0-peak">2</span> 份。Stage 1 每完成一次 F 就做相同 microbatch 的 B，峰值为 <span data-metric="stage-1-peak">1</span> 份。按同样口径，四次 F 全在 B 之前的调度会在每一级累积四份。</p>
+  <p>实际显存还取决于各阶段的张量大小、重计算和通信缓冲区。增大 microbatch 数能改变 bubble 的相对比例，也会改变整批时间。这里的槽与份数只刻画调度和状态持有。</p>
+  <h2>来源</h2>
+  <p>Narayanan 等人，<cite>Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM</cite>。<a href="https://arxiv.org/pdf/2104.04473v5#page=3">arXiv v5，§2.2.1 与 Figure 4</a>。</p>
+</main></body>
+</html>

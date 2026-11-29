@@ -5,6 +5,7 @@ import argparse
 import base64
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -19,16 +20,16 @@ PNG_PIXEL = (
     '/x8AAwMCAO+jWjQAAAAASUVORK5CYII='
 )
 
-def require_failure(article: Path, manifest: Path, out: Path, text: str):
+def require_failure(article: Path, manifest: Path, out: Path, text: str, **options):
     try:
-        assemble(article, manifest, out)
+        assemble(article, manifest, out, **options)
     except AssembleError as exc:
         assert text in str(exc), (text, str(exc))
     else:
         raise AssertionError(f'expected failure: {text}')
 
 
-def verify_browser(browser, article, figure_count):
+def verify_browser(browser, article, figure_count, *, click_check=False):
     with tempfile.TemporaryDirectory(prefix='aiv-offline-') as temp:
         isolated = Path(temp)
         host_file = isolated / 'check.html'
@@ -36,7 +37,11 @@ def verify_browser(browser, article, figure_count):
         policy = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
                   'img-src data:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'">')
         content = content.replace('<head>', '<head>' + policy, 1)
-        check = """<script>
+        action = '''
+document.getElementById("toggle").click();
+document.body.dataset.interaction = document.getElementById("state").textContent;
+''' if click_check else ''
+        check = "<script>" + action + """
 const images = [...document.querySelectorAll("figure img")];
 Promise.all(images.map(image => {
   image.loading = "eager";
@@ -56,6 +61,129 @@ Promise.all(images.map(image => {
         result = subprocess.run(command, capture_output=True, text=True, encoding='utf8', errors='replace', timeout=45)
         assert result.returncode == 0, result.stderr[-1500:]
         assert f'data-decoded="{figure_count}"' in result.stdout, 'offline images failed to decode'
+        if click_check:
+            assert 'data-interaction="ready"' in result.stdout, 'untouched article interaction failed'
+
+
+def verify_local_update(directory, browser):
+    path = directory / 'existing.html'
+    output = directory / 'updated.html'
+    manifest = directory / 'update.json'
+    entry = {
+        'id': 'fig-01', 'target_id': 'overview', 'path': 'figures/fig-01.svg',
+        'alt': 'Updated diagram', 'question': 'What changes?', 'caption': 'Updated caption',
+        'evidence': ['Fixture'],
+    }
+    manifest.write_text(json.dumps({'figures': [entry]}), encoding='utf-8')
+    prefix = ('<!doctype html>\r\n<html><head><title>Existing</title></head><body>\r\n'
+              '<h1>Existing article</h1><nav><a href="#overview">Overview</a></nav>\r\n'
+              '<figure id="overview" class="existing-theme">')
+    old_figure = '<p id="old-inner">Old graphic</p><figcaption>Old caption</figcaption>'
+    suffix = ('</figure>\r\n<figure id="fig-02"><p>Keep this figure</p></figure>\r\n'
+              '<p id="notes">Keep this paragraph.</p><button id="toggle">Run</button>'
+              '<output id="state">waiting</output><script>'
+              'document.getElementById("toggle").onclick = () => '
+              'document.getElementById("state").textContent = "ready";</script>\r\n'
+              '<!-- ai-infra-visual:fig-03 -->\r\n</body></html>')
+    original = (prefix + old_figure + suffix).encode('utf-8')
+    path.write_bytes(original)
+    result, count = assemble(path, manifest, output, update_figures=True)
+    assert count == 1 and result.startswith(prefix) and result.endswith(suffix)
+    assert output.read_bytes() == result.encode('utf-8') and path.read_bytes() == original
+    assert 'Updated caption' in result
+    if browser:
+        verify_browser(browser, output, 1, click_check=True)
+
+    linked = prefix.replace('Overview</a>', 'Overview</a><a href="#old-inner">Original label</a>')
+    path.write_bytes((linked + old_figure + suffix).encode('utf-8'))
+    require_failure(path, manifest, output, 'would break existing references', update_figures=True)
+    assert output.read_bytes() == result.encode('utf-8')
+    path.write_bytes(original)
+    entry.pop('target_id')
+    entry['id'] = 'fig-03'
+    manifest.write_text(json.dumps({'figures': [entry]}), encoding='utf-8')
+    added, count = assemble(path, manifest, output, update_figures=True)
+    assert count == 1 and added.startswith(prefix + old_figure + '</figure>')
+    assert '<figure class="aiv-figure" id="fig-03"' in added
+
+
+def article_metrics(content):
+    matches = re.findall(r'<span data-metric="([\w-]+)">([^<]+)</span>', content)
+    metrics = dict(matches)
+    assert len(metrics) == len(matches), 'duplicate article metric'
+    return metrics
+
+
+def pipeline_metrics(trace):
+    events = json.loads(trace.read_text(encoding='utf-8'))['events']
+    batches = {event['object'] for event in events}
+    by_identity = {(e['resource'], e['op'], e['object']): e for e in events}
+    assert len(by_identity) == len(events)
+    horizon = max(e['end'] for e in events) - min(e['start'] for e in events)
+    peaks = []
+    occupied = 0
+    for stage in ('Stage 0', 'Stage 1'):
+        intervals = []
+        for batch in batches:
+            fwd, bwd = (by_identity[stage, op, batch] for op in ('F', 'B'))
+            assert fwd['end'] <= bwd['start']
+            intervals.append((fwd['end'], bwd['end']))
+            occupied += sum(e['end'] - e['start'] for e in (fwd, bwd))
+        peaks.append(max(sum(start <= t < end for start, end in intervals) for t, _ in intervals))
+    for batch in batches:
+        chain = [by_identity[stage, op, batch] for stage, op in
+                 [('Stage 0', 'F'), ('Stage 1', 'F'), ('Stage 1', 'B'), ('Stage 0', 'B')]]
+        for parent, child in zip(chain, chain[1:]):
+            assert parent['id'] in child['depends_on'] and parent['end'] <= child['start']
+    vacant = 2 * horizon - occupied
+    return {'idle-share': f'{vacant / (2 * horizon):.0%}', 'idle-vs-work': f'{vacant / occupied:.0%}',
+            'stage-0-peak': str(peaks[0]), 'stage-1-peak': str(peaks[1])}
+
+
+def paged_metrics(ir_path):
+    figures = json.loads(ir_path.read_text(encoding='utf-8'))['figures']
+    memory = next(f for f in figures if f['type'] == 'memory')
+    blocks = [re.fullmatch(r'P\d+ · (\d+)/(\d+) · r(\d+)', item['label']).groups()
+              for item in memory['steps'][-1]['items']]
+    assert len({capacity for _, capacity, _ in blocks}) == 1
+    shared = sum(int(capacity) for _, capacity, _ in blocks)
+    exclusive = sum(int(capacity) * int(refs) for _, capacity, refs in blocks)
+    return {'capacity-saving': f'{(exclusive - shared) / exclusive:.0%}'}
+
+
+def verify_paper_example(name, browser):
+    source = ROOT / 'examples' / name
+    with tempfile.TemporaryDirectory(prefix='aiv-paper-') as temp:
+        copy = Path(temp)
+        (copy / 'paper-analysis').mkdir()
+        for relative in ('article.draft.html', 'figure-manifest.json', 'paper-analysis/claim-ledger.csv'):
+            shutil.copyfile(source / relative, copy / relative)
+        ir = copy / 'diagram-ir.json'
+        if name == 'pipeline-1f1b':
+            trace = copy / 'execution-trace.json'
+            shutil.copyfile(source / trace.name, trace)
+            subprocess.run([sys.executable, str(ROOT / 'scripts/trace_to_diagram.py'), str(trace),
+                            '--out', str(ir), '--id', 'fig-01',
+                            '--question', '一个 microbatch 怎样穿过两级流水？',
+                            '--caption', '普通 1F1B 的两级流水时间线',
+                            '--evidence', 'PP-01 · Megatron-LM §2.2.1；PP-02 · 教学事件表',
+                            '--unit', '抽象时间槽'], check=True, capture_output=True)
+            expected = pipeline_metrics(trace)
+        else:
+            shutil.copyfile(source / ir.name, ir)
+            expected = paged_metrics(ir)
+        subprocess.run([sys.executable, str(ROOT / 'scripts/render.py'), str(ir),
+                        '--out', str(copy / 'figures')], check=True, capture_output=True)
+        output = copy / 'article.visual.html'
+        html, count = assemble(copy / 'article.draft.html', copy / 'figure-manifest.json', output)
+        assert article_metrics(html) == expected, f'{name}: article metrics differ from the example data'
+        assert '出处与适用条件' in html and 'https://arxiv.org/' in html
+        assert output.read_text(encoding='utf8') == (source / output.name).read_text(encoding='utf8'), f'{name}: generated HTML is out of date'
+        for svg in (copy / 'figures').glob('*.svg'):
+            assert svg.read_text(encoding='utf8') == (source / 'figures' / svg.name).read_text(encoding='utf8'), f'{svg.name} is out of date'
+        if browser:
+            verify_browser(browser, output, count)
+        print(f'PASS: {name} article rebuilt, metrics and evidence checked')
 
 
 def main():
@@ -145,26 +273,21 @@ def main():
                             '<template><!-- ai-infra-visual:fig-01 --></template>')
         draft.write_text(inert, encoding='utf8')
         require_failure(draft, manifest, final, 'figure / anchor mismatch')
+        verify_local_update(t, args.browser)
+        ms['figures'][0]['claim_ids'] = ['MISSING']
+        manifest.write_text(json.dumps(ms, ensure_ascii=False), encoding='utf8')
+        draft.write_bytes(original)
+        require_failure(draft, manifest, final, 'claim_ids require a claim_ledger')
+        claims = t / 'claims.csv'
+        claims.write_text('id,claim,source_type,source_locator,verification_status\nC1,Test,PAPER,Section 1,source-reviewed\n',
+                          encoding='utf8')
+        ms['claim_ledger'] = claims.name
+        manifest.write_text(json.dumps(ms, ensure_ascii=False), encoding='utf8')
+        require_failure(draft, manifest, final, 'unknown claim IDs')
         print('PASS: full-article-visual packaging, offline images, and input protection')
 
-    paper_example = ROOT / 'examples/pagedattention'
-    with tempfile.TemporaryDirectory(prefix='aiv-paper-') as temp:
-        paper_copy = Path(temp)
-        shutil.copyfile(paper_example / 'diagram-ir.json', paper_copy / 'diagram-ir.json')
-        for name in ('article.draft.html', 'figure-manifest.json'):
-            shutil.copyfile(paper_example / name, paper_copy / name)
-        subprocess.run([sys.executable, str(ROOT / 'scripts/render.py'),
-                        str(paper_copy / 'diagram-ir.json'), '--out', str(paper_copy / 'figures')],
-                       check=True, capture_output=True)
-        paper_final = paper_copy / 'article.visual.html'
-        _, count = assemble(paper_copy / 'article.draft.html', paper_copy / 'figure-manifest.json', paper_final)
-        assert count == 2
-        assert paper_final.read_text(encoding='utf8') == (paper_example / paper_final.name).read_text(encoding='utf8'), 'paper example HTML is out of date'
-        for svg in (paper_copy / 'figures').glob('*.svg'):
-            assert svg.read_text(encoding='utf8') == (paper_example / 'figures' / svg.name).read_text(encoding='utf8'), f'{svg.name} is out of date'
-        if args.browser:
-            verify_browser(args.browser, paper_final, count)
-        print('PASS: PagedAttention example rebuilt from its draft, manifest, and diagram IR')
+    for example in ('pagedattention', 'pipeline-1f1b'):
+        verify_paper_example(example, args.browser)
 
 if __name__ == '__main__':
     main()

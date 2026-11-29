@@ -15,8 +15,10 @@ example=examples/pagedattention
 out=visual-output/pagedattention
 python3 scripts/render.py "$example/diagram-ir.json" --out "$out/figures"
 cp "$example/article.draft.html" "$example/figure-manifest.json" "$out/"
+mkdir -p "$out/paper-analysis"
+cp "$example/paper-analysis/claim-ledger.csv" "$out/paper-analysis/"
 python3 scripts/assemble_article.py --article "$out/article.draft.html" \
   --manifest "$out/figure-manifest.json" --out "$out/article.visual.html"
 ~~~
 
-本例核对了论文机制、块数算例和离线展示。证据范围是 2023 年论文，算例没有测量当前 vLLM 实现、GPU 延迟、吞吐或实际显存。
+本例核对了 2023 年论文、历史 vLLM v0.1.7 的块管理器、块数算例和离线展示。块容量差属于教学推导。 [固定版本源码](https://github.com/vllm-project/vllm/blob/90eb3f43ca5228647c834243d98881d53c7745d0/vllm/core/block_manager.py#L115-L148)

@@ -1,0 +1,4 @@
+id,claim,source_type,source_locator,assumptions,verification_status,artifact_location,notes
+PP-01,"普通 1F1B 在预热后交替做前向和反向，随后完成剩余反向",PAPER,"https://arxiv.org/pdf/2104.04473v5#page=3 §2.2.1 与 Figure 4 上半图","无交错；一个 batch 后 flush",source-reviewed,"fig-01","段落跨 PDF 第 3–4 页"
+PP-02,"两级四 microbatch 的算例耗时 10，各级忙 8 个时间槽；总体空闲比例为 20%",DERIVED,"PP-01；execution-trace.json","每次 F/B 为一槽；忽略通信和优化器时间",recomputed,"fig-01;#idle","相对理想计算时间的 bubble 为 25%"
+PP-03,"按前向完成至反向完成计算，Stage 0 和 Stage 1 峰值激活份数分别为 2 和 1",DERIVED,"PP-01；execution-trace.json","每个 microbatch 在单级保留一份激活；不含重计算和字节估算",recomputed,"fig-01;#memory","份数不能换算为设备总 HBM 用量"

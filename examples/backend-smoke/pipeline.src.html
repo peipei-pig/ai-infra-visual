@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head>
+  <title>When can stage 1 start?</title>
+  <link rel="stylesheet" href="kit.css" data-ve-kit>
+</head>
+<body><main>
+  <header>
+    <h1>Stage 1 waits for the activation</h1>
+    <p class="lead">Follow one microbatch through two forward passes.</p>
+  </header>
+  <figure>
+    <div class="frame">
+      <svg class="ve-svg" viewBox="0 0 640 180" role="img" aria-label="Stage 0 passes an activation to stage 1">
+        <path class="ve-e" d="M 224 94 H 416"/>
+        <text class="ve-el" x="320" y="75" text-anchor="middle">pass activation</text>
+        <g class="ve-n"><rect class="sh" x="34" y="59" width="190" height="70" rx="8"/><text x="129" y="101">Stage 0 forward</text></g>
+        <g class="ve-n is-key"><rect class="sh" x="416" y="59" width="190" height="70" rx="8"/><text x="511" y="101">Stage 1 forward</text></g>
+      </svg>
+    </div>
+    <figcaption><span class="fig-n"></span>Stage 0 produces the activation that stage 1 consumes.</figcaption>
+  </figure>
+  <section class="sources" aria-label="Sources"><p>Teaching example based on the forward dependency in <a href="https://arxiv.org/pdf/2104.04473v5#page=3">Megatron-LM Figure 4</a>.</p></section>
+</main></body>
+</html>

@@ -3,3 +3,4 @@ PA-01,"每条序列的块表将逻辑 KV 块映射到可不连续的物理块",P
 PA-02,"有空位时追加到末块，末块已满后再建立新映射",PAPER,"https://arxiv.org/pdf/2309.06180v1#page=6 §4.3 Figure 6","单条序列的容量规则",source-reviewed,"#mapping","不含调度或池大小"
 PA-03,"并行采样可以共享提示词块，写入共享尾块前对写入分支执行块级写时复制",PAPER,"https://arxiv.org/pdf/2309.06180v1#page=7 §4.4 Figure 8","共用提示词；图中 A 先写",source-reviewed,"#sharing;fig-02","图源为教学算例"
 PA-04,"两个分支各写入 6 个 KV 后，共享时持有 3 块，独占时持有 4 块",DERIVED,"PA-01;PA-03","B=4；共用 5 个提示词 token；每个分支追加 1 个；无预留块",recomputed,"#capacity;fig-02","相同块容量下是 25% 的块槽容量；影响范围为此快照"
+PA-05,"历史实现为共享尾块分配新块，更新写入分支的块表，再返回复制所需的旧、新块号",SRC,"https://github.com/vllm-project/vllm/blob/90eb3f43ca5228647c834243d98881d53c7745d0/vllm/core/block_manager.py#L115-L148 append_slot / fork","vLLM v0.1.7；共享尾块路径",source-reviewed,"#sharing;fig-02","append_slot 返回复制映射，实际搬运由后续执行路径完成"

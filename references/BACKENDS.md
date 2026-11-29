@@ -28,3 +28,5 @@ Cursor 官方文档说明会递归发现其 Skills 根目录下的 `SKILL.md`；
 ## 全文图解的输出统一
 
 第三方绘图后端的静态 SVG/PNG/JPEG/WebP 产物可被 `scripts/assemble_article.py` 经 manifest 嵌入离线单文件 HTML；`draw.io` 等源格式应额外保留，不能直接当作 `<img>`。`visual-explainer` 的交互 HTML 如有必要可作为第二份独立交付，须同时为离线文章提供静态全景图。不要仅因为图已渲染就声明技术机制验证通过。
+
+[后端实跑案例](../examples/backend-smoke/README.md) 提供 draw.io 原生图、PNG 离线集成和 visual-explainer 独立网页的复现步骤。选择后端时查明编辑源文件、导出格式和外部依赖。

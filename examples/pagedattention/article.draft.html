@@ -27,9 +27,10 @@
   <p>同一个提示词可以采样出多条序列。分支各自维护逻辑位置，又可以让两份块表引用相同的物理 KV 块。只要共享内容保持不变，Attention 读取同一份前缀状态。</p>
 
   <h2 id="sharing">两个分支如何共享</h2>
-  <p>每块固定容纳 4 个 token 的 K 和 V。5 个提示词 token 写入后，<code>P7</code> 存放前 4 个，<code>P2</code> 存放第 5 个。分支 A 和 B 的块表一开始都是 <code>[P7, P2]</code>，两个物理块的引用数都为 2。</p>
+  <p data-claim-ids="PA-03">每块固定容纳 4 个 token 的 K 和 V。5 个提示词 token 写入后，<code>P7</code> 存放前 4 个，<code>P2</code> 存放第 5 个。分支 A 和 B 的块表一开始都是 <code>[P7, P2]</code>，两个物理块的引用数都为 2。</p>
   <!-- ai-infra-visual:fig-02 -->
   <p>A 要在 <code>P2</code> 的空槽写入自己的下一份 K/V。由于 B 仍引用这个块，A 分配 <code>P9</code>、复制尾块的原状态，然后将自己的块表改成 <code>[P7, P9]</code> 并追加。<code>P2</code> 只剩 B 的一个引用，所以 B 随后可以原地追加。前 4 个位置仍由两条序列共享。</p>
+  <p data-claim-ids="PA-05">在 vLLM v0.1.7 的块管理器中，<code>append_slot</code> 会先为共享尾块分配新块并更新映射，再返回旧、新块号，供后续执行路径完成数据复制。图中的 P2 和 P9 是教学编号。<a href="https://github.com/vllm-project/vllm/blob/90eb3f43ca5228647c834243d98881d53c7745d0/vllm/core/block_manager.py#L115-L148">固定版本源码</a>。</p>
 
   <h2 id="mapping">逻辑位置如何找到物理槽</h2>
   <p>用从 0 开始的位置 <code>j</code> 和块容量 <code>B</code> 计算 <code>j // B</code> 与 <code>j % B</code>，分别得到逻辑块和槽偏移。查询所属序列的块表即可定位 K/V。A 写入第 6 个位置时，<code>5 // 4 = 1</code>、<code>5 % 4 = 1</code>，因此使用 <code>P9</code> 的槽 1。B 在同一逻辑位置使用 <code>P2</code> 的槽 1。</p>
@@ -47,7 +48,7 @@
       </tbody>
     </table>
   </div>
-  <p>快照中分配的槽容量减少 <code>(16 − 12) / 16 = 25%</code>。空槽数相同，节省来自省去一份满块。实际收益还取决于前缀长度、分支数、尾块复制开销和分配策略。本例没有计入块表、池中未分配的空间或 GPU 执行时间。</p>
+  <p data-claim-ids="PA-04">快照中分配的槽容量减少 <code>(16 − 12) / 16 = <span data-metric="capacity-saving">25%</span></code>。空槽数相同，节省来自省去一份满块。实际收益还取决于前缀长度、分支数、尾块复制开销和分配策略。本例没有计入块表、池中未分配的空间或 GPU 执行时间。</p>
 
   <h2>来源</h2>
   <p>Kwon 等人，<cite>Efficient Memory Management for Large Language Model Serving with PagedAttention</cite>，arXiv:2309.06180v1。<a href="https://arxiv.org/pdf/2309.06180v1#page=5">§4.1–4.2 块映射</a> · <a href="https://arxiv.org/pdf/2309.06180v1#page=6">§4.3 按需分配</a> · <a href="https://arxiv.org/pdf/2309.06180v1#page=7">§4.4 并行采样与 Figure 8</a>。</p>

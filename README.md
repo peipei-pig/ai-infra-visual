@@ -6,6 +6,8 @@
 
 [PagedAttention 论文案例](examples/pagedattention/README.md) · [证据台账](examples/pagedattention/paper-analysis/claim-ledger.csv) · [离线 HTML 文件](examples/pagedattention/article.visual.html)
 
+[普通 1F1B 训练案例](examples/pipeline-1f1b/README.md) · [跨主题验收](references/ACCEPTANCE.md)
+
 ## 快速试用
 
 用 Bash 运行下面的命令，然后打开生成的 `visual-output/demo/index.html`。内置绘图工具需要 Python 3.9+。Windows PowerShell 中可使用 `python` 调用已安装的解释器。
@@ -34,7 +36,7 @@ Agent 阅读材料、记录证据、撰写正文并规划配图。内置 Python 
 
 | 需求 | 说法 |
 |---|---|
-| 已有 HTML 只需配图 | “使用 ai-infra-visual 的 visual-only 模式，为 @article.html 配图，不改写正文。” |
+| 已有 HTML 只需配图 | “使用 ai-infra-visual 的 visual-only 模式，仅替换 @article.html 中的 overview 图。” [局部更新说明](references/FULL_ARTICLE_VISUAL.md#局部更新已有-html) |
 | 只需要一张图 | “使用 ai-infra-visual 的 figure-only 模式，绘制 PP 时序图，先核对事件依赖。” |
 | 仅论文分析 | “使用 ai-infra-read 的 analysis-only 模式，提取机制、证据与配图需求。” |
 | 独立论文精读与中文文章 | “使用 ai-infra-read 的 full-article 模式，阅读这篇论文并写中文技术长文。” |
@@ -91,7 +93,7 @@ python3 subskills/ai-infra-read/scripts/audit_skill.py
 python3 scripts/check_backends.py
 ```
 
-生成文件包含 data URI 图片，因此单独移动 `article.visual.html` 也能展示图。GitHub Actions 在 Python 3.9 和 3.12 上测试核心链路，并用 Chrome 检查隔离目录中的图像解码。实际文章还应检查图形布局与技术事实。 [CI 工作流](.github/workflows/ci.yml)
+生成文件包含 data URI 图片，因此单独移动 `article.visual.html` 也能展示图。GitHub Actions 在 Python 3.9 和 3.12 上重建推理与训练案例，检查关键数字和证据引用，并用 Chrome 检查离线图像和局部换图后的交互。 [CI 工作流](.github/workflows/ci.yml)
 
 ## 五个绘图后端
 
@@ -103,7 +105,7 @@ python3 scripts/check_backends.py
 - visual-explainer：交互图解与 HTML。
 - PaperBanana：高质量学术配图。
 
-各后端的用法和依赖见其 `SKILL.md`。
+各后端的用法和依赖见其 `SKILL.md`。 [draw.io 与 visual-explainer 实跑](examples/backend-smoke/README.md)
 
 ## 主要约束
 

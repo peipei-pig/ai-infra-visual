@@ -50,6 +50,8 @@ metadata:
 
 建立 `figure-plan.md`（或 `figure-plan.json`），一图一行，包含：`id / 章节 / 要回答的唯一问题 / 选择的图种 / 来源证据 / 应保留的约束 / 渲染后端 / 状态`。
 
+- 用读者想解释的现象开篇，例如「为什么 batch size 受 KV 容量限制」或「反向何时才能开始」。选一个 token、请求或 microbatch，让它贯穿主图、正文和复算。全景图可以先定边界，也可以在局部机制讲清后汇总。
+- 每张图要增加一种正文难以传达的信息，例如状态的前后差、并行关系或数据方向。相邻图如果回答同一个问题，优先合并。数值表负责口径和结果，正文负责解释因果。
 - 一张图只负责一个主要认知目标；相邻图可以从全局 → 局部 → 执行 → 代价逐层深入。
 - 先复用文章已有的准确图。图不能解释新增内容时再新增，不强制每节有图。
 - 强制区分：`architecture/flow`（结构与依赖）、`timeline`（事件与并行）、`memory`（状态演化）、`comparison`（同口径对照）、`interaction`（逐步演示）。
@@ -80,6 +82,7 @@ metadata:
   `python scripts/render.py examples/demo.json --out OUTPUT_DIR --article article.html --article-out article.visual.html`
 - 若使用 draw.io / 其他外部后端，仍沿用 `figure-plan` 的 ID、题注、证据与输出路径；手动检查是否保留了实际机制。不将外部后端的专属格式错误地当成此 JSON 格式。
 - 内置 `render.py` 的 HTML 集成仅支持内置 SVG 的相对引用。**`full-article-visual` 模式请使用 `scripts/assemble_article.py`**，它基于 `figure-manifest.json` 将不同后端的 SVG/PNG/JPEG/WebP 嵌入**单文件离线 HTML**，严格检查缺失图、重复 ID 和图锚点；不覆盖草稿。参阅 [完整模式执行契约](references/FULL_ARTICLE_VISUAL.md)。
+- 在已有 HTML 上仅增补或替换指定图时，用打包器的 `--update-figures`。已有图按 `<figure id>` 定位，新增图用图锚点。对照新旧文件，检查正文、目录链接与原有交互。 [局部更新说明](references/FULL_ARTICLE_VISUAL.md#局部更新已有-html)
 
 ### 5. 检查图是否真的准确且读得懂
 
@@ -128,6 +131,7 @@ python subskills/ai-infra-read/scripts/audit_html.py visual-output/article.visua
 - 图文打包器：[scripts/assemble_article.py](scripts/assemble_article.py)
 - 可运行示例：[examples/demo.json](examples/demo.json)
 - 真实论文的证据台账、图源与离线成品：[PagedAttention 案例](examples/pagedattention/README.md)
+- 跨主题验收：[推理与训练案例](references/ACCEPTANCE.md)
 - 图形 IR：[references/IR.md](references/IR.md)
 - 外部 Skill 的作用与核验方式：[references/BACKENDS.md](references/BACKENDS.md)
 - 内置阅读模块与桥接：[subskills/ai-infra-read/SKILL.md](subskills/ai-infra-read/SKILL.md) · [references/READ_BRIDGE.md](references/READ_BRIDGE.md)

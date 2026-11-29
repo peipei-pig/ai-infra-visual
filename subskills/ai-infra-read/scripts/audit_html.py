@@ -21,6 +21,7 @@ class AuditParser(HTMLParser):
         self.in_visible = 0
         self.blocks = 0
         self.title_seen = False
+        self.svg_without_viewbox = 0
 
     def handle_starttag(self, tag, attrs):
         d = dict(attrs)
@@ -30,6 +31,8 @@ class AuditParser(HTMLParser):
             self.hrefs.append(d['href'][1:])
         if tag == 'img' and not d.get('alt'):
             self.img_issues.append('img without nonempty alt')
+        if tag == 'svg' and not (d.get('viewbox') or '').strip():
+            self.svg_without_viewbox += 1
         if tag == 'script':
             self.scripts.append(d.get('src'))
             self.hidden += 1
@@ -79,8 +82,8 @@ def audit(path: Path):
         count = visible.count(phrase)
         if count:
             warnings.append(f'possible meta-talk ({count}): {phrase}')
-    if 'viewBox' not in raw and '<svg' in raw:
-        warnings.append('svg elements found but no viewBox observed; mobile scaling may suffer')
+    if p.svg_without_viewbox:
+        warnings.append(f'{p.svg_without_viewbox} SVG element(s) without viewBox; mobile scaling may suffer')
     if p.blocks < 5:
         warnings.append('very short HTML article; verify that mechanisms are sufficiently explained')
     return problems, warnings, len(visible)
